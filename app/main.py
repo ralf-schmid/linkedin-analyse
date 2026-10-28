@@ -62,7 +62,7 @@ app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 # ── Routes ────────────────────────────────────────────────────────────────────
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request, _: None = Depends(require_auth)):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request, "index.html")
 
 
 @app.get("/health")
