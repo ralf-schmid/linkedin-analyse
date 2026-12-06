@@ -5,6 +5,10 @@ on:
     branches:
       - main
   workflow_dispatch:
+  # Woechentlicher Neubau, damit Sicherheitsfixes aus dem Basis-Image
+  # (python:3.12-slim) und aus Debian auch ohne Code-Aenderung ankommen.
+  schedule:
+    - cron: "29 3 * * 1"
 
 env:
   REGISTRY: ghcr.io
@@ -48,8 +52,10 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Immer frisches Basis-Image und keine gecachten Layer, sonst
+          # bleibt der apt-get-upgrade-Schritt auf altem Stand.
+          pull: true
+          no-cache: true
 
       - name: Trigger Webhook
         run: |
