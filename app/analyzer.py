@@ -124,7 +124,7 @@ class ApifyClient:
         async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(
                 url,
-                params={"token": self.token},
+                headers={"Authorization": f"Bearer {self.token}"},
                 json=payload,
             )
             resp.raise_for_status()

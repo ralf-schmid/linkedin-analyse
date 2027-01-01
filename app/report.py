@@ -83,7 +83,7 @@ def _format_date(iso: str) -> str:
         dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
         return dt.strftime("%d.%m.%Y")
     except Exception:
-        return iso or "–"
+        return _esc(iso) or "–"
 
 
 def _summary_to_html(text: str) -> str:
@@ -283,7 +283,7 @@ def build_report(posts: list, summary: str, config: AnalysisConfig) -> str:
         link_html = (
             f'<a class="post-link" href="{_esc(p.url)}" target="_blank" rel="noopener">'
             '→ Post auf LinkedIn öffnen ↗</a>'
-        ) if p.url else ""
+        ) if str(p.url).startswith(("https://", "http://")) else ""
 
         return f"""
 <div class="post-card">

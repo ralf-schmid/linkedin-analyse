@@ -118,10 +118,17 @@ class TestFormatDate:
     def test_empty_string_returns_dash(self):
         assert _format_date("") == "–"
 
+    def test_html_in_date_escaped(self):
+        assert "<script" not in _format_date("<script>alert(1)</script>")
+
 
 # ── build_report ──────────────────────────────────────────────────────────────
 
 class TestBuildReport:
+    def test_javascript_url_not_linked(self):
+        html = build_report([make_post(url="javascript:alert(1)")], "", AnalysisConfig(keywords=["AI"]))
+        assert "javascript:" not in html
+
     def test_returns_html_string(self):
         cfg = AnalysisConfig(keywords=["AI"])
         posts = [make_post()]

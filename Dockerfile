@@ -13,7 +13,9 @@ RUN pip install --no-cache-dir --upgrade "pip>=26.3" "certifi>=2026.10.19"
 
 # Dependencies installieren (Layer-Caching: requirements zuerst)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# pip danach entfernen: zur Laufzeit unnoetig, vendort ein altes setuptools (CVE-2025-47273)
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip uninstall -y pip
 
 # Anwendungscode kopieren
 COPY app/ ./app/
