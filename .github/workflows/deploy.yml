@@ -10,6 +10,13 @@ on:
   schedule:
     - cron: "29 3 * * 1"
 
+# Nie zwei Builds gleichzeitig, sonst kann ein aelterer den neueren bei
+# "latest" ueberschreiben. Ein laufender Build wird nicht abgebrochen, von den
+# wartenden bleibt nur der neueste uebrig.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
@@ -59,6 +66,8 @@ jobs:
 
       - name: Trigger Webhook
         run: |
-          curl -X POST https://dashboard.dtcloud.de/v1/webhooks/native \
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 3 \
+            --write-out "Webhook: HTTP %{http_code}\n" \
+            -X POST https://dashboard.dtcloud.de/v1/webhooks/native \
             -H "Content-Type: application/json" \
             -d '{"name": "ghcr.io/${{ github.repository }}", "tag": "latest"}'
