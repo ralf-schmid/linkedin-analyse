@@ -249,3 +249,20 @@ class TestHttpBasicAuth:
                 "keywords": "AI", "days": "7", "max_posts": "10", "include_comments": "true",
             })
         assert resp.status_code == 401
+
+
+# ── Fremde Seiten ─────────────────────────────────────────────────────────────
+
+class TestCrossSite:
+    @pytest.mark.parametrize("path", ["/analyze", "/analyze/stream", "/report"])
+    @pytest.mark.parametrize("site", ["cross-site", "same-site"])
+    def test_post_from_other_site_blocked(self, path, site):
+        with patch("app.main.LinkedInAnalyzer") as MockAnalyzer:
+            resp = client.post(path, data={"keywords": "AI"}, headers={"Sec-Fetch-Site": site})
+        assert resp.status_code == 403
+        MockAnalyzer.assert_not_called()
+
+    def test_own_page_allowed(self):
+        with patch("app.analyzer.ANTHROPIC_KEY", ""):
+            resp = client.post("/report", json={"posts": []}, headers={"Sec-Fetch-Site": "same-origin"})
+        assert resp.status_code == 200

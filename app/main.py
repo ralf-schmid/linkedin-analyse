@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 import uvicorn
-from fastapi import Depends, FastAPI, Form, HTTPException, Request, status
+from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
@@ -51,6 +51,14 @@ def require_auth(credentials: HTTPBasicCredentials = Depends(_http_basic)):
             headers={"WWW-Authenticate": 'Basic realm="LinkedIn Analyzer"'},
         )
 
+
+def reject_cross_site(sec_fetch_site: str = Header("none")):
+    """Blockt Formulare fremder Seiten: der Browser schickt die Basic-Auth-Daten dabei automatisch mit.
+    shortcut: Browser senden den Header nur über HTTPS und localhost; bei Betrieb über HTTP Origin prüfen."""
+    if sec_fetch_site not in ("same-origin", "none"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Anfrage von fremder Seite")
+
+
 BASE_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
@@ -70,7 +78,7 @@ async def health():
     return {"status": "ok", "time": datetime.utcnow().isoformat()}
 
 
-@app.post("/analyze/stream")
+@app.post("/analyze/stream", dependencies=[Depends(reject_cross_site)])
 async def analyze_stream(
     keywords: str = Form(...),
     days: int = Form(7),
@@ -115,7 +123,7 @@ async def analyze_stream(
     )
 
 
-@app.post("/report", response_class=HTMLResponse)
+@app.post("/report", response_class=HTMLResponse, dependencies=[Depends(reject_cross_site)])
 async def report_endpoint(
     request: Request,
     _: None = Depends(require_auth),
@@ -150,7 +158,7 @@ async def report_endpoint(
     return HTMLResponse(content=build_report(posts, summary, config))
 
 
-@app.post("/analyze", response_class=HTMLResponse)
+@app.post("/analyze", response_class=HTMLResponse, dependencies=[Depends(reject_cross_site)])
 async def analyze_sync(
     keywords: str = Form(...),
     days: int = Form(7),
